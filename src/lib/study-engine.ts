@@ -4,20 +4,10 @@ export interface DiffSegment {
   added?: boolean;
   removed?: boolean;
 }
-/**
- * Shared normalization for all text comparisons
- */
-export function normalizeText(s: string): string {
-  return s
-    .trim()
-    .replace(/[\u201C\u201D]/g, '"') // Smart double quotes
-    .replace(/[\u2018\u2019]/g, "'") // Smart single quotes
-    .replace(/\s+/g, ' ');         // Collapse multiple spaces
-}
 export function calculateDiff(target: string, input: string): DiffSegment[] {
-  const normTarget = normalizeText(target);
-  const normInput = normalizeText(input);
-  return diffWords(normTarget, normInput) as DiffSegment[];
+  // Normalize strings: remove extra whitespace, handle smart quotes
+  const normalize = (s: string) => s.trim().replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  return diffWords(normalize(target), normalize(input)) as DiffSegment[];
 }
 export interface SRSResult {
   interval: number;
@@ -63,14 +53,11 @@ export function calculateSM2(
   };
 }
 export function calculateAccuracy(target: string, input: string): number {
-  const normTarget = normalizeText(target);
-  const normInput = normalizeText(input);
-  if (!normInput) return 0;
-  const diffs = diffWords(normTarget, normInput);
+  const diffs = diffWords(target.trim(), input.trim());
   let matches = 0;
   let totalWords = 0;
   diffs.forEach(part => {
-    const wordCount = part.value.trim().split(/\s+/).filter(Boolean).length;
+    const wordCount = part.value.trim().split(/\s+/).length;
     if (!part.added && !part.removed) {
       matches += wordCount;
     }
@@ -78,5 +65,5 @@ export function calculateAccuracy(target: string, input: string): number {
       totalWords += wordCount;
     }
   });
-  return totalWords === 0 ? 0 : Math.round((matches / totalWords) * 100);
+  return Math.round((matches / totalWords) * 100);
 }
