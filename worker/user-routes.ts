@@ -1,12 +1,11 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
 import { CodalEntity, UserProgressEntity } from "./entities";
-import { ok, bad, isStr } from './core-utils';
+import { ok, bad } from './core-utils';
 import { UserProgress, Codal } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // CODALS
   app.get('/api/codals', async (c) => {
-    await CodalEntity.ensureSeed(c.env);
     await CodalEntity.ensureSeed(c.env);
     const cursor = c.req.query('cursor');
     const limit = c.req.query('limit');
@@ -20,12 +19,11 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/codals', async (c) => {
     const data = (await c.req.json()) as Codal;
-    if (!data.article || !data.text) return bad(c, 'Article and text required');
+    if (!data.article || !data.text || !data.subject || !data.code) return bad(c, 'Missing required fields');
     const id = data.id || crypto.randomUUID();
     const codal = await CodalEntity.create(c.env, { ...data, id });
     return ok(c, codal);
   });
-
   app.delete('/api/codals/:id', async (c) => {
     const id = c.req.param('id');
     const entity = new CodalEntity(c.env, id);
@@ -33,36 +31,38 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const state = await entity.getState();
     if (!state.tags?.some(t => t.toLowerCase() === 'custom')) return bad(c, 'Cannot delete official codals');
     await entity.delete();
-    return ok(c, {deleted: id});
+    return ok(c, { deleted: id });
   });
-
   app.put('/api/codals/:id', async (c) => {
     const id = c.req.param('id');
     const entity = new CodalEntity(c.env, id);
     if (!await entity.exists()) return bad(c, 'Not found');
-    const state = await entity.getState();
     const body = await c.req.json<Codal>();
     if (!body.article || !body.text || !body.subject || !body.code) return bad(c, 'Required fields missing');
-    const updated: Codal = {...state, ...body, id, tags: body.tags || state.tags};
+    const state = await entity.getState();
+    const updated: Codal = { ...state, ...body, id };
     await entity.save(updated);
     return ok(c, updated);
   });
-
   app.get('/api/reviews', async (c) => {
     await CodalEntity.ensureSeed(c.env);
     const progressList = await UserProgressEntity.list(c.env);
     const now = new Date().toISOString();
-    let dueProgress = progressList.items.filter(p => p.nextReview <= now).sort((a,b) => Date.parse(a.nextReview) - Date.parse(b.nextReview));
+    // Filter for due items and sort by urgency
+    let dueProgress = progressList.items
+      .filter(p => p.nextReview <= now)
+      .sort((a, b) => Date.parse(a.nextReview) - Date.parse(b.nextReview));
+    // Limit queue size for performance
     dueProgress = dueProgress.slice(0, 50);
-    const items: {codal: Codal, progress: UserProgress}[] = [];
+    const items: { codal: Codal; progress: UserProgress }[] = [];
     for (const p of dueProgress) {
       const codalEntity = new CodalEntity(c.env, p.codalId);
       if (await codalEntity.exists()) {
         const codal = await codalEntity.getState();
-        items.push({codal, progress: p});
+        items.push({ codal, progress: p });
       }
     }
-    return ok(c, {items, count: items.length});
+    return ok(c, { items, count: items.length });
   });
   // PROGRESS / SRS
   app.get('/api/progress', async (c) => {

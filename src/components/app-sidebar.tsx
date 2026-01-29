@@ -35,28 +35,28 @@ export function AppSidebar(): JSX.Element {
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={location.pathname === "/"}>
                 <Link to="/">
-                  <LayoutDashboard /> <span>Dashboard</span>
+                  <LayoutDashboard className="w-4 h-4" /> <span>Dashboard</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={location.pathname === "/browse"}>
                 <Link to="/browse">
-                  <BookText /> <span>Codal Library</span>
+                  <BookText className="w-4 h-4" /> <span>Codal Library</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={location.pathname === "/practice"}>
-                <Link to="/practice">
-                  <Zap /> <span>Review Queue</span>
+              <SidebarMenuButton asChild isActive={location.pathname === "/reviews"}>
+                <Link to="/reviews">
+                  <Zap className="w-4 h-4" /> <span>Review Queue</span>
                 </Link>
-              </SidebarMenuButton>              
+              </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={location.pathname === "/stats"}>
                 <Link to="/stats">
-                  <BarChart3 /> <span>Mastery Analytics</span>
+                  <BarChart3 className="w-4 h-4" /> <span>Mastery Analytics</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -75,7 +75,7 @@ export function AppSidebar(): JSX.Element {
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild>
-                <a href="#"><Settings /> <span>Settings</span></a>
+                <a href="#"><Settings className="w-4 h-4" /> <span>Settings</span></a>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
