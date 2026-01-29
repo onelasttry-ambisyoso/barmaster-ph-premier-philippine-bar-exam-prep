@@ -11,6 +11,7 @@ import { SubjectEnum, UserProgress } from '@shared/types';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api-client';
 import { differenceInDays, isSameDay, subDays } from 'date-fns';
+import { toast } from 'sonner';
 const SUBJECTS = [
   { name: SubjectEnum.POLITICAL_LAW, color: 'bg-pol-law', icon: Zap },
   { name: SubjectEnum.CIVIL_LAW, color: 'bg-civ-law', icon: BookOpen },
@@ -31,7 +32,7 @@ export function HomePage() {
         setDueCount(res.count);
         setProgressData(res.items);
       })
-      .catch(console.error)
+      .catch(() => toast.error('Failed to load dashboard data'))
       .finally(() => setLoading(false));
   }, []);
   const streak = React.useMemo(() => {
@@ -54,7 +55,7 @@ export function HomePage() {
   }, [progressData]);
 
   const badgesSection = React.useMemo(() => {
-    const mastered = progressData.length ? progressData.filter(p => p.repetition_count > 4).length / progressData.length * 100 : 0;
+    const mastered = progressData.length ? progressData.filter(p => p.repetition > 4).length / progressData.length * 100 : 0;
     const badges = [];
     if (streak >= 7) badges.push({ name: 'Fire Streak', icon: Flame, desc: '7+ day streak' });
     if (mastered > 70) badges.push({ name: 'Mastery Pro', icon: ShieldCheck, desc: '70%+ cards mastered' });

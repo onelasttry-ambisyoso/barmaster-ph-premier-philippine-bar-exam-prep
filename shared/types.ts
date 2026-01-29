@@ -10,7 +10,7 @@ export enum SubjectEnum {
   REMEDIAL_LAW = 'Remedial Law',
   TAXATION_LAW = 'Taxation Law',
   LABOR_LAW = 'Labor Law',
-  COMMERCIAL_LAW = 'Commercial Law',
+  MERCANTILE_LAW = 'Mercantile Law',
   LEGAL_ETHICS = 'Legal Ethics'
 }
 export interface Codal {

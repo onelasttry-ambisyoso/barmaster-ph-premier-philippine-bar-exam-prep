@@ -23,8 +23,7 @@ export function PracticePage() {
           : res.items;
         setCodals(filtered);
       })
-      .catch(e => {
-        console.error(e);
+      .catch(() => {
         toast.error("Failed to load codals");
       })
       .finally(() => setLoading(false));

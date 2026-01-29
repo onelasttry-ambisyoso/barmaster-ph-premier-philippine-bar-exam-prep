@@ -27,7 +27,6 @@ export function BrowsePage() {
     api<{ items: Codal[] }>('/api/codals')
       .then(res => setCodals(res.items))
       .catch(err => {
-        console.error(err);
         toast.error("Failed to load library");
       })
       .finally(() => setLoading(false));
@@ -54,19 +53,19 @@ export function BrowsePage() {
     .sort((a, b) => b.score - a.score)
     .map(({ codal }) => codal);
 
-  const editingCodal = editingId ? codals.find(c => c.id === editingId) ?? null : null;
   const [formCodal, setFormCodal] = useState<Partial<Codal>>({
     subject: SubjectEnum.CIVIL_LAW,
     tags: []
   });
 
   useEffect(() => {
+    const editingCodal = editingId ? codals.find(c => c.id === editingId) ?? null : null;
     if (editingCodal) {
       setFormCodal(editingCodal);
     } else {
       setFormCodal({ subject: SubjectEnum.CIVIL_LAW, tags: [] });
     }
-  }, [editingId, editingCodal]);
+  }, [editingId]);
 
   const handleUpsert = async () => {
     if (!formCodal.article || !formCodal.text || !formCodal.code) {

@@ -6,6 +6,7 @@ import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadius
 import { SubjectEnum, UserProgress, Codal } from '@shared/types';
 import { api } from '@/lib/api-client';
 import { Loader2, TrendingUp, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
 export function StatsPage() {
   const [data, setData] = useState<{ progress: UserProgress[], codals: Codal[] } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -15,7 +16,7 @@ export function StatsPage() {
       api<{ items: Codal[] }>('/api/codals')
     ]).then(([p, c]) => {
       setData({ progress: p.items, codals: c.items });
-    }).finally(() => setLoading(false));
+    }).catch(() => toast.error('Failed to load stats data')).finally(() => setLoading(false));
   }, []);
   const stats = Object.values(SubjectEnum).map(sub => {
     const subCodals = data?.codals.filter(c => c.subject === sub) || [];
@@ -24,12 +25,12 @@ export function StatsPage() {
     const total = subCodals.length || 1;
     return {
       subject: sub,
-      mastery: Math.round((mastered / total) * 100),
+      mastery: total > 0 ? Math.round((mastered / total) * 100) : 0,
       total,
       count: mastered
     };
   });
-  if (loading) return <AppLayout container><div className="flex justify-center py-20"><Loader2 className="animate-spin" /></div></AppLayout>;
+  if (loading || !data) return <AppLayout container><div className="flex justify-center py-20"><Loader2 className="animate-spin" /></div></AppLayout>;
   return (
     <AppLayout container>
       <div className="space-y-10">

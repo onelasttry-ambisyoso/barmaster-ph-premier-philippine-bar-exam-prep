@@ -38,21 +38,22 @@ export function ReviewsPage() {
       navigate('/');
     }
   }, [currentIndex, queue.length, navigate]);
-  const currentItem = queue[currentIndex];
+  let currentItem = queue[currentIndex];
   if (!currentItem) currentItem = { codal: { id: '', subject: '' as any, code: '', article: '', text: '', tags: [] }, progress: { id: '', codalId: '', nextReview: '', interval: 0, repetition: 0, easeFactor: 0 } };
   const handleFinish = async (quality: number) => {
-    if (!currentItem) return;
+    const item = queue[currentIndex];
+    if (!item) return;
     const srs = calculateSM2(
       quality,
-      currentItem.progress.interval,
-      currentItem.progress.repetition,
-      currentItem.progress.easeFactor
+      item.progress.interval,
+      item.progress.repetition,
+      item.progress.easeFactor
     );
     try {
       await api<UserProgress>('/api/progress', {
         method: 'POST',
         body: JSON.stringify({
-          codalId: currentItem.codal.id,
+          codalId: item.codal.id,
           ...srs,
           lastReviewedAt: new Date().toISOString()
         })
