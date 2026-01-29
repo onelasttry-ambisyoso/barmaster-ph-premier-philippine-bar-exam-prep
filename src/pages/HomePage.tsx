@@ -4,10 +4,12 @@ import { CountdownTimer } from '@/components/ui/countdown-timer';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { BookOpen, Zap, Target, History, Loader2, ArrowRight } from 'lucide-react';
+import { MasteryHeatmap } from '@/components/dashboard/MasteryHeatmap';
+import { BookOpen, Zap, Target, History, Loader2, ArrowRight, Flame } from 'lucide-react';
 import { SubjectEnum, UserProgress } from '@shared/types';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api-client';
+import { differenceInDays, isSameDay, subDays } from 'date-fns';
 const SUBJECTS = [
   { name: SubjectEnum.POLITICAL_LAW, color: 'bg-pol-law', icon: Zap },
   { name: SubjectEnum.CIVIL_LAW, color: 'bg-civ-law', icon: BookOpen },
@@ -15,18 +17,36 @@ const SUBJECTS = [
   { name: SubjectEnum.REMEDIAL_LAW, color: 'bg-rem-law', icon: History },
 ];
 export function HomePage() {
+  const [progressData, setProgressData] = useState<UserProgress[]>([]);
   const [dueCount, setDueCount] = useState<number | null>(null);
-  const [totalProgress, setTotalProgress] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     api<{ items: UserProgress[]; count: number }>('/api/progress')
       .then(res => {
         setDueCount(res.count);
-        setTotalProgress(res.items.length);
+        setProgressData(res.items);
       })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
+  const streak = React.useMemo(() => {
+    if (!progressData.length) return 0;
+    const reviewDates = progressData
+      .filter(p => p.lastReviewedAt)
+      .map(p => new Date(p.lastReviewedAt!))
+      .sort((a, b) => b.getTime() - a.getTime());
+    let currentStreak = 0;
+    let checkDate = new Date();
+    for (const date of reviewDates) {
+      if (isSameDay(date, checkDate)) {
+        currentStreak++;
+        checkDate = subDays(checkDate, 1);
+      } else if (date < subDays(checkDate, 1)) {
+        break;
+      }
+    }
+    return currentStreak;
+  }, [progressData]);
   return (
     <AppLayout container>
       <div className="space-y-12">
@@ -42,11 +62,16 @@ export function HomePage() {
           <div className="md:col-span-2">
             <CountdownTimer />
           </div>
-          <Card className="shadow-soft flex flex-col justify-center text-center p-6 border-primary/10 bg-secondary/20">
+          <Card className="shadow-soft flex flex-col justify-center text-center p-6 border-primary/10 bg-secondary/20 relative overflow-hidden">
+            <div className="absolute -top-4 -right-4 opacity-5">
+              <Flame className="w-24 h-24" />
+            </div>
             <p className="text-5xl font-mono font-bold text-primary">
-              {loading ? <Loader2 className="w-8 h-8 animate-spin mx-auto" /> : totalProgress}
+              {loading ? <Loader2 className="w-8 h-8 animate-spin mx-auto" /> : streak}
             </p>
-            <p className="text-sm font-sans font-semibold uppercase text-muted-foreground mt-2">Cards Mastered</p>
+            <p className="text-sm font-sans font-semibold uppercase text-muted-foreground mt-2 flex items-center justify-center gap-2">
+              <Flame className="w-4 h-4 text-orange-500 fill-orange-500" /> Daily Streak
+            </p>
           </Card>
         </div>
         <section className="space-y-6">
@@ -71,26 +96,22 @@ export function HomePage() {
             ))}
           </div>
         </section>
-        <section className="bg-muted/30 rounded-2xl p-8 border border-border/50">
-          <div className="flex flex-col md:flex-row items-center gap-8 font-sans">
-            <div className="flex-1 space-y-4">
-              <h3 className="text-2xl font-serif font-semibold">Reviews Due</h3>
-              <p className="text-muted-foreground leading-relaxed">
-                {dueCount === null ? "Loading your schedule..." : 
-                 dueCount > 0 ? `You have ${dueCount} provisions due for review today.` : 
-                 "You're all caught up! No provisions due for review today."}
-              </p>
-              <Button size="lg" className="btn-gradient" asChild disabled={dueCount === 0}>
-                <Link to="/practice">
-                  {dueCount && dueCount > 0 ? `Review ${dueCount} Cards` : 'Start Daily Review'}
-                </Link>
-              </Button>
-            </div>
-            <div className="w-full md:w-64 aspect-square bg-background rounded-xl border flex flex-col items-center justify-center text-center p-4">
-               <History className="w-12 h-12 text-muted-foreground/20 mb-2" />
-               <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Mastery Heatmap</p>
-               <p className="text-[10px] text-muted-foreground/60 mt-1 italic">Coming in Phase 4</p>
-            </div>
+        <section className="grid lg:grid-cols-5 gap-8">
+          <div className="lg:col-span-3">
+             <MasteryHeatmap progress={progressData} />
+          </div>
+          <div className="lg:col-span-2 bg-muted/30 rounded-2xl p-8 border border-border/50 flex flex-col justify-center text-center space-y-4">
+            <h3 className="text-2xl font-serif font-semibold">Reviews Due</h3>
+            <p className="text-muted-foreground leading-relaxed">
+              {dueCount === null ? "Loading your schedule..." :
+               dueCount > 0 ? `You have ${dueCount} provisions due for review today.` :
+               "You're all caught up! No provisions due for review today."}
+            </p>
+            <Button size="lg" className={cn("btn-gradient w-full", dueCount && dueCount > 0 && "animate-pulse")} asChild disabled={dueCount === 0}>
+              <Link to="/practice">
+                {dueCount && dueCount > 0 ? `Review ${dueCount} Cards` : 'Start Daily Review'}
+              </Link>
+            </Button>
           </div>
         </section>
       </div>

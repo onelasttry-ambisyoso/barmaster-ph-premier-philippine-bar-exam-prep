@@ -25,6 +25,7 @@ export interface UserProgress {
   id: string; // Map to codalId for IndexedEntity
   codalId: string;
   nextReview: string;
+  lastReviewedAt?: string;
   interval: number;
   repetition: number;
   easeFactor: number;

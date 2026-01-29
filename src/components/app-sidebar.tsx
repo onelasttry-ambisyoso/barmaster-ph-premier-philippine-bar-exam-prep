@@ -1,5 +1,5 @@
 import React from "react";
-import { LayoutDashboard, BookText, Zap, Settings, HelpCircle, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, BookText, Zap, Settings, ShieldCheck, BarChart3, Scale } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -53,6 +53,13 @@ export function AppSidebar(): JSX.Element {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={location.pathname === "/stats"}>
+                <Link to="/stats">
+                  <BarChart3 /> <span>Mastery Analytics</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
         <SidebarSeparator />
@@ -61,7 +68,9 @@ export function AppSidebar(): JSX.Element {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton asChild>
-                <a href="#"><HelpCircle /> <span>How it Works</span></a>
+                <a href="#" onClick={(e) => { e.preventDefault(); alert("Educational tool only. Always verify text with the Official Gazette."); }}>
+                   <Scale className="w-4 h-4" /> <span>Legal Disclaimer</span>
+                </a>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
@@ -74,7 +83,7 @@ export function AppSidebar(): JSX.Element {
       </SidebarContent>
       <SidebarFooter>
         <div className="px-4 py-4 text-[10px] text-muted-foreground font-sans uppercase tracking-widest font-bold">
-          v0.3.0 Beta
+          v1.0.0 Stable
         </div>
       </SidebarFooter>
     </Sidebar>

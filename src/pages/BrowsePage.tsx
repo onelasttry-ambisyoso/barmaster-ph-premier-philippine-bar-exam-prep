@@ -3,17 +3,27 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Search, PlayCircle, Eye, Loader2 } from 'lucide-react';
+import { Search, PlayCircle, Eye, Loader2, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Link } from 'react-router-dom';
 import { api } from '@/lib/api-client';
-import { Codal } from '@shared/types';
+import { Codal, SubjectEnum } from '@shared/types';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 export function BrowsePage() {
   const [codals, setCodals] = useState<Codal[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  useEffect(() => {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newCodal, setNewCodal] = useState<Partial<Codal>>({
+    subject: SubjectEnum.CIVIL_LAW,
+    tags: []
+  });
+  const fetchCodals = () => {
+    setLoading(true);
     api<{ items: Codal[] }>('/api/codals')
       .then(res => setCodals(res.items))
       .catch(err => {
@@ -21,8 +31,28 @@ export function BrowsePage() {
         toast.error("Failed to load library");
       })
       .finally(() => setLoading(false));
+  };
+  useEffect(() => {
+    fetchCodals();
   }, []);
-  const filteredCodals = codals.filter(c => 
+  const handleAddCodal = async () => {
+    if (!newCodal.article || !newCodal.text || !newCodal.code) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+    try {
+      await api('/api/codals', {
+        method: 'POST',
+        body: JSON.stringify({ ...newCodal, tags: ['Custom'] })
+      });
+      toast.success("Custom provision added!");
+      setIsDialogOpen(false);
+      fetchCodals();
+    } catch (e) {
+      toast.error("Failed to add provision");
+    }
+  };
+  const filteredCodals = codals.filter(c =>
     c.article.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.text.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.subject.toLowerCase().includes(searchQuery.toLowerCase())
@@ -35,24 +65,58 @@ export function BrowsePage() {
             <h1 className="text-3xl font-serif font-bold">Codal Library</h1>
             <p className="text-muted-foreground">Browse all legal provisions available for practice.</p>
           </div>
-          <div className="relative w-full md:w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search Article or Content..." 
-              className="pl-10" 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+          <div className="flex items-center gap-3">
+            <div className="relative w-full md:w-80">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search Article..."
+                className="pl-10"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="icon"><Plus className="w-4 h-4" /></Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Add Custom Provision</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4 font-sans">
+                  <div className="space-y-2">
+                    <Label>Subject</Label>
+                    <Select value={newCodal.subject} onValueChange={(v) => setNewCodal(prev => ({...prev, subject: v as SubjectEnum}))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {Object.values(SubjectEnum).map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Code Name (e.g., Civil Code)</Label>
+                    <Input placeholder="RPC, Constitution, etc." value={newCodal.code || ''} onChange={e => setNewCodal(p => ({...p, code: e.target.value}))} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Article Number/Title</Label>
+                    <Input placeholder="Article 1156" value={newCodal.article || ''} onChange={e => setNewCodal(p => ({...p, article: e.target.value}))} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Provision Text</Label>
+                    <Textarea placeholder="An obligation is..." value={newCodal.text || ''} onChange={e => setNewCodal(p => ({...p, text: e.target.value}))} />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button onClick={handleAddCodal} className="btn-gradient w-full">Create Drill Card</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         </header>
         {loading ? (
           <div className="flex flex-col items-center py-20 gap-4">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
             <p className="text-muted-foreground font-sans">Indexing library...</p>
-          </div>
-        ) : filteredCodals.length === 0 ? (
-          <div className="text-center py-20 border-2 border-dashed rounded-xl">
-            <p className="text-muted-foreground font-sans">No matching provisions found.</p>
           </div>
         ) : (
           <div className="space-y-4">
