@@ -9,7 +9,7 @@ import { Link } from 'react-router-dom';
 import { api } from '@/lib/api-client';
 import { Codal, SubjectEnum } from '@shared/types';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -82,6 +82,7 @@ export function BrowsePage() {
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                   <DialogTitle>Add Custom Provision</DialogTitle>
+                  <DialogDescription className="text-sm text-muted-foreground font-sans">Add a custom legal provision to expand your personal drill library with notes or missing codals.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4 font-sans">
                   <div className="space-y-2">

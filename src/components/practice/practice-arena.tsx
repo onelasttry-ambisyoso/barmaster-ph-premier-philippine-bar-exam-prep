@@ -133,10 +133,10 @@ export function PracticeArena({ codal, onFinish }: PracticeArenaProps) {
       </Card>
       {isSubmitted && accuracy < 95 && (
         <div className="p-6 bg-muted/30 rounded-xl border border-border/50 animate-in slide-in-from-top-4 duration-500">
-          <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest mb-3 flex items-center gap-2">
-            <div className="w-1 h-1 rounded-full bg-primary" />
-            Official Text Reference
-          </p>
+            <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest mb-3 flex items-center gap-2">
+              <span className="w-1 h-1 rounded-full bg-primary inline-block mx-1 flex-shrink-0 -mt-px" />
+              Official Text Reference
+            </p>
           <p className="font-serif text-lg text-foreground/70 leading-relaxed italic border-l-2 border-primary/20 pl-4">
             {codal.text}
           </p>
