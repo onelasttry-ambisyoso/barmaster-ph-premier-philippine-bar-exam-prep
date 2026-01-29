@@ -21,13 +21,15 @@ export function BrowsePage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState('');
+  const [formCodal, setFormCodal] = useState<Partial<Codal>>({
+    subject: SubjectEnum.CIVIL_LAW,
+    tags: []
+  });
   const fetchCodals = useCallback(() => {
     setLoading(true);
     api<{ items: Codal[] }>('/api/codals')
       .then(res => setCodals(res.items))
-      .catch(() => {
-        toast.error("Failed to load library");
-      })
+      .catch(() => toast.error("Failed to load library"))
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => {
@@ -35,34 +37,32 @@ export function BrowsePage() {
   }, [fetchCodals]);
   const fuzzyScore = (query: string, text: string): number => {
     const q = query.toLowerCase().trim();
-    if (!q.length) return 1;
+    if (!q) return 1;
     const t = text.toLowerCase();
+    if (t.includes(q)) return 1;
     let score = 0;
-    for (let i = 0; i < q.length; i++) {
-      if (t.includes(q[i])) score++;
+    const words = q.split(/\s+/);
+    for (const word of words) {
+      if (t.includes(word)) score++;
     }
-    return score / q.length;
+    return score / words.length;
   };
   const filteredCodals = codals
     .filter(c => selectedSubject === 'all' || c.subject === selectedSubject)
-    .map(c => ({ 
-      codal: c, 
-      score: fuzzyScore(searchQuery, `${c.subject} ${c.code || ''} ${c.article} ${c.text}`.toLowerCase()) 
+    .map(c => ({
+      codal: c,
+      score: fuzzyScore(searchQuery, `${c.subject} ${c.code || ''} ${c.article} ${c.text}`)
     }))
-    .filter(({ score }) => score > 0.4)
+    .filter(({ score }) => score > 0.2)
     .sort((a, b) => b.score - a.score)
     .map(({ codal }) => codal);
-  const [formCodal, setFormCodal] = useState<Partial<Codal>>({
-    subject: SubjectEnum.CIVIL_LAW,
-    tags: []
-  });
   useEffect(() => {
-    const editingCodal = editingId ? codals.find(c => c.id === editingId) ?? null : null;
+    const editingCodal = editingId ? codals.find(c => c.id === editingId) : null;
     if (editingCodal) {
       setFormCodal(editingCodal);
       setIsDialogOpen(true);
     } else if (!isDialogOpen) {
-      setFormCodal({ subject: SubjectEnum.CIVIL_LAW, tags: [] });
+      setFormCodal({ subject: SubjectEnum.CIVIL_LAW, tags: [], code: '', article: '', text: '' });
     }
   }, [editingId, codals, isDialogOpen]);
   const handleUpsert = async () => {
@@ -72,17 +72,18 @@ export function BrowsePage() {
     }
     try {
       const isCustom = formCodal.tags?.some(t => t.toLowerCase() === 'custom');
-      const data = { 
-        ...formCodal, 
-        tags: isCustom ? formCodal.tags : [...(formCodal.tags || []), 'Edited']
-      };
+      const updatedTags = isCustom 
+        ? (formCodal.tags || []) 
+        : [...(formCodal.tags?.filter(t => t !== 'Edited') || []), 'Edited'];
+      if (!isCustom && !editingId) {
+        // New manual entry defaults to Custom
+        updatedTags.push('Custom');
+      }
+      const data = { ...formCodal, tags: updatedTags };
       const method = editingId ? 'PUT' : 'POST';
       const url = editingId ? `/api/codals/${editingId}` : '/api/codals';
-      await api(url, {
-        method,
-        body: JSON.stringify(data)
-      });
-      toast.success(editingId ? 'Provision updated' : 'Custom provision added!');
+      await api(url, { method, body: JSON.stringify(data) });
+      toast.success(editingId ? 'Provision updated' : 'Provision added!');
       setIsDialogOpen(false);
       setEditingId(null);
       fetchCodals();
@@ -91,7 +92,6 @@ export function BrowsePage() {
     }
   };
   const handleDelete = async (codalId: string) => {
-    if (deleteId !== codalId) return;
     try {
       await api(`/api/codals/${codalId}`, { method: 'DELETE' });
       toast.success('Provision deleted');
@@ -139,18 +139,14 @@ export function BrowsePage() {
             }}>
               <DialogTrigger asChild>
                 <Button className="gap-2 h-10 bg-primary text-primary-foreground hover:bg-primary/90 font-bold shadow-md">
-                  <Plus className="w-4 h-4" />
-                  Add Custom
+                  <Plus className="w-4 h-4" /> Add Custom
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                   <DialogTitle>{editingId ? 'Edit Provision' : 'Add Custom Provision'}</DialogTitle>
                   <DialogDescription className="text-sm text-muted-foreground font-sans">
-                    {editingId
-                      ? 'Update the article or add personal study notes to this provision.'
-                      : 'Add a custom legal provision to expand your personal drill library.'
-                    }
+                    {editingId ? 'Update the article or add personal notes.' : 'Add a custom legal provision to expand your library.'}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4 font-sans text-left">
@@ -197,12 +193,10 @@ export function BrowsePage() {
                 <DialogFooter>
                   <div className="flex flex-col sm:flex-row gap-2 w-full">
                     <DialogClose asChild>
-                      <Button type="button" variant="outline" className="flex-1">
-                        Cancel
-                      </Button>
+                      <Button type="button" variant="outline" className="flex-1">Cancel</Button>
                     </DialogClose>
                     <Button onClick={handleUpsert} className="bg-primary text-primary-foreground hover:bg-primary/90 font-bold flex-1">
-                      {editingId ? 'Save Changes' : 'Create Drill Card'}
+                      {editingId ? 'Save Changes' : 'Create Card'}
                     </Button>
                   </div>
                 </DialogFooter>
@@ -223,8 +217,8 @@ export function BrowsePage() {
         ) : (
           <div className="space-y-4">
             {filteredCodals.map((codal) => {
-              const isCustom = codal.tags?.some(t => t.toLowerCase() === 'custom') ?? false;
-              const isEdited = codal.tags?.some(t => t.toLowerCase() === 'edited') ?? false;
+              const isCustom = codal.tags?.some(t => t.toLowerCase() === 'custom');
+              const isEdited = codal.tags?.some(t => t.toLowerCase() === 'edited');
               return (
                 <Card key={codal.id} className="group hover:border-primary/40 transition-all hover:shadow-soft hover:scale-[1.005]">
                   <CardContent className="p-6 flex items-start gap-6">
@@ -241,48 +235,24 @@ export function BrowsePage() {
                         )}
                         <span className="text-xs text-muted-foreground font-mono">{codal.code}</span>
                       </div>
-                      <p className="text-foreground/70 line-clamp-2 italic text-sm md:text-base leading-relaxed">
-                        "{codal.text}"
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {codal.tags?.filter(t => t !== 'Custom' && t !== 'Edited').map(tag => (
-                          <Badge key={tag} variant="secondary" className="text-[10px] font-normal opacity-70">#{tag}</Badge>
-                        ))}
-                      </div>
+                      <p className="text-foreground/70 line-clamp-2 italic text-sm md:text-base leading-relaxed">"{codal.text}"</p>
                       <div className="flex gap-2 pt-2 opacity-0 group-hover:opacity-100 transition-all">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 px-2 gap-1 text-xs"
-                          onClick={() => setEditingId(codal.id)}
-                        >
-                          <Edit3 className="w-3 h-3" />
-                          Edit
+                        <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => setEditingId(codal.id)}>
+                          <Edit3 className="w-3 h-3" /> Edit
                         </Button>
                         {isCustom && (
                           <Dialog open={deleteId === codal.id} onOpenChange={(open) => !open && setDeleteId('')}>
                             <DialogTrigger asChild>
                               <Button variant="destructive" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => setDeleteId(codal.id)}>
-                                <Trash2 className="w-3 h-3" />
-                                Delete
+                                <Trash2 className="w-3 h-3" /> Delete
                               </Button>
                             </DialogTrigger>
                             <DialogContent>
-                              <div className="space-y-4 text-left">
-                                <p>Confirm deletion of <strong>{codal.article}</strong></p>
-                                <p className="text-xs text-muted-foreground font-sans">This will permanently remove this custom provision from your library.</p>
-                                <DialogFooter>
-                                  <DialogClose asChild>
-                                    <Button variant="outline">Cancel</Button>
-                                  </DialogClose>
-                                  <Button
-                                    variant="destructive"
-                                    onClick={() => handleDelete(codal.id)}
-                                  >
-                                    Confirm Delete
-                                  </Button>
-                                </DialogFooter>
-                              </div>
+                              <p>Confirm deletion of <strong>{codal.article}</strong></p>
+                              <DialogFooter>
+                                <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+                                <Button variant="destructive" onClick={() => handleDelete(codal.id)}>Confirm Delete</Button>
+                              </DialogFooter>
                             </DialogContent>
                           </Dialog>
                         )}
@@ -290,14 +260,10 @@ export function BrowsePage() {
                     </div>
                     <div className="hidden sm:flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="sm" className="gap-2 h-9" asChild>
-                        <Link to={`/practice?subject=${codal.subject}`}>
-                          <PlayCircle className="w-4 h-4" /> Practice
-                        </Link>
+                        <Link to={`/practice?subject=${codal.subject}`}><PlayCircle className="w-4 h-4" /> Practice</Link>
                       </Button>
                       <Button variant="ghost" size="sm" className="gap-2 h-9" asChild>
-                        <Link to={`/read/${codal.id}`}>
-                          <Eye className="w-4 h-4" /> Read
-                        </Link>
+                        <Link to={`/read/${codal.id}`}><Eye className="w-4 h-4" /> Read</Link>
                       </Button>
                     </div>
                   </CardContent>

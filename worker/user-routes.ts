@@ -44,15 +44,14 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     await entity.save(updated);
     return ok(c, updated);
   });
+  // PROGRESS / SRS / REVIEWS
   app.get('/api/reviews', async (c) => {
     await CodalEntity.ensureSeed(c.env);
     const progressList = await UserProgressEntity.list(c.env);
     const now = new Date().toISOString();
-    // Filter for due items and sort by urgency
     let dueProgress = progressList.items
       .filter(p => p.nextReview <= now)
       .sort((a, b) => Date.parse(a.nextReview) - Date.parse(b.nextReview));
-    // Limit queue size for performance
     dueProgress = dueProgress.slice(0, 50);
     const items: { codal: Codal; progress: UserProgress }[] = [];
     for (const p of dueProgress) {
@@ -64,7 +63,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     }
     return ok(c, { items, count: items.length });
   });
-  // PROGRESS / SRS
   app.get('/api/progress', async (c) => {
     const list = await UserProgressEntity.list(c.env);
     const now = new Date().toISOString();
@@ -92,19 +90,17 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     await entity.save(updated);
     return ok(c, updated);
   });
-
+  // ADMINISTRATION / DATA PORTABILITY
   app.post('/api/import', async (c) => {
     const body = await c.req.json<{ codals?: Codal[]; progress?: UserProgress[] }>();
     let codalCount = 0;
     let progressCount = 0;
-
     if (body.codals && Array.isArray(body.codals)) {
       for (const codal of body.codals) {
         await CodalEntity.create(c.env, codal);
         codalCount++;
       }
     }
-
     if (body.progress && Array.isArray(body.progress)) {
       for (const p of body.progress) {
         const entity = new UserProgressEntity(c.env, p.codalId);
@@ -112,7 +108,23 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
         progressCount++;
       }
     }
-
     return ok(c, { imported: { codals: codalCount, progress: progressCount } });
+  });
+  app.delete('/api/danger/reset', async (c) => {
+    const progressList = await UserProgressEntity.list(c.env);
+    const codalList = await CodalEntity.list(c.env);
+    let deletedCount = 0;
+    // Delete all progress
+    if (progressList.items.length > 0) {
+      deletedCount += await UserProgressEntity.deleteMany(c.env, progressList.items.map(p => p.id));
+    }
+    // Delete only custom codals
+    const customIds = codalList.items
+      .filter(c => c.tags?.some(t => t.toLowerCase() === 'custom'))
+      .map(c => c.id);
+    if (customIds.length > 0) {
+      deletedCount += await CodalEntity.deleteMany(c.env, customIds);
+    }
+    return ok(c, { deleted: deletedCount });
   });
 }

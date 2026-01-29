@@ -14,16 +14,9 @@ import {
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "react-router-dom";
 export function AppSidebar(): JSX.Element {
-  let location;
-  try {
-    location = useLocation();
-  } catch (e) {
-    // Fallback if rendered outside Router context
-    location = { pathname: window.location.pathname };
-  }
-
-  const isPathActive = (path: string) => location.pathname === path;
-
+  const location = useLocation();
+  const pathname = location?.pathname || "/";
+  const isPathActive = (path: string) => pathname === path;
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>

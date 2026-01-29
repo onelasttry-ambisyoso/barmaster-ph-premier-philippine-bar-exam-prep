@@ -3,12 +3,11 @@ import { useNavigate, Link } from 'react-router-dom';
 import { PracticeArena } from '@/components/practice/practice-arena';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Loader2, ArrowLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, ArrowLeft, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Codal, UserProgress, SubjectEnum } from '@shared/types';
 import { api } from '@/lib/api-client';
 import { calculateSM2 } from '@/lib/study-engine';
-import { cn } from '@/lib/utils';
 interface ReviewQueueItem {
   codal: Codal;
   progress: UserProgress;
@@ -47,8 +46,11 @@ export function ReviewsPage() {
   }, []);
   useEffect(() => {
     if (!loading && queue.length > 0 && currentIndex >= queue.length) {
-      toast.success('Review queue cleared!');
-      navigate('/');
+      const timer = setTimeout(() => {
+        toast.success('Review queue cleared!');
+        navigate('/');
+      }, 1000);
+      return () => clearTimeout(timer);
     }
   }, [currentIndex, queue.length, loading, navigate]);
   const handleFinish = async (quality: number) => {
@@ -76,12 +78,6 @@ export function ReviewsPage() {
     } catch (e) {
       toast.error('Failed to save progress');
     }
-  };
-  const goToPrev = () => {
-    setCurrentIndex(Math.max(0, currentIndex - 1));
-  };
-  const goToNext = () => {
-    setCurrentIndex(prev => prev + 1);
   };
   if (loading) {
     return (
@@ -116,12 +112,25 @@ export function ReviewsPage() {
       </AppLayout>
     );
   }
-  const currentItem = queue[currentIndex] || { codal: EMPTY_CODAL, progress: EMPTY_PROGRESS };
-  const progressPercent = ((currentIndex + 1) / queue.length) * 100;
+  // Handle final transition state
+  if (currentIndex >= queue.length) {
+    return (
+      <AppLayout container>
+        <div className="flex flex-col items-center justify-center py-20 space-y-6 animate-in fade-in duration-500">
+          <CheckCircle className="w-20 h-20 text-green-500" />
+          <div className="text-center">
+            <h2 className="text-3xl font-serif font-bold">Session Complete</h2>
+            <p className="text-muted-foreground mt-2">Saving final results and returning home...</p>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+  const currentItem = queue[currentIndex];
+  const progressPercent = Math.min(((currentIndex) / queue.length) * 100 + 5, 100);
   return (
     <AppLayout className="bg-gradient-to-br from-muted/20 to-background/50 min-h-screen">
       <div className="max-w-4xl mx-auto px-4 py-8 md:py-12">
-        {/* Progress Header */}
         <div className="mb-8 text-center">
           <div className="w-full bg-muted h-2 rounded-full mb-4 overflow-hidden">
             <div
@@ -135,9 +144,7 @@ export function ReviewsPage() {
             <span>{queue.length}</span>
           </div>
         </div>
-        {/* Card Container */}
         <div className="relative min-h-[500px] mb-12">
-          {/* Aesthetic Background Stack */}
           <div className="absolute inset-0 -z-10 translate-y-4 scale-95 opacity-20 blur-sm pointer-events-none">
             <div className="w-full h-full bg-card rounded-3xl border border-border shadow-lg" />
           </div>
@@ -149,12 +156,11 @@ export function ReviewsPage() {
             />
           </div>
         </div>
-        {/* Navigation Controls */}
         <div className="flex gap-4 justify-center items-center">
           <Button
             variant="ghost"
             size="icon"
-            onClick={goToPrev}
+            onClick={() => setCurrentIndex(Math.max(0, currentIndex - 1))}
             className="h-12 w-12 rounded-full shadow-md hover:bg-accent"
             disabled={currentIndex === 0}
           >
@@ -166,7 +172,7 @@ export function ReviewsPage() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={goToNext}
+            onClick={() => setCurrentIndex(prev => prev + 1)}
             className="h-12 w-12 rounded-full shadow-md hover:bg-accent"
             disabled={currentIndex + 1 === queue.length}
           >
