@@ -33,6 +33,10 @@ export default {
   				foreground: 'hsl(var(--muted-foreground))'
   			}
   		},
+      boxShadow: {
+        'glow': '0 0 15px rgba(243, 128, 32, 0.4)',
+        'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+      },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out'

@@ -14,6 +14,7 @@ import '@/index.css'
 import { HomePage } from '@/pages/HomePage'
 import { PracticePage } from '@/pages/PracticePage'
 import { BrowsePage } from '@/pages/BrowsePage'
+import { ReadPage } from '@/pages/ReadPage'
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
@@ -29,6 +30,11 @@ const router = createBrowserRouter([
   {
     path: "/browse",
     element: <BrowsePage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/read/:id",
+    element: <ReadPage />,
     errorElement: <RouteErrorBoundary />,
   },
 ]);

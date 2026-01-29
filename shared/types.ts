@@ -22,6 +22,7 @@ export interface Codal {
   tags: string[];
 }
 export interface UserProgress {
+  id: string; // Map to codalId for IndexedEntity
   codalId: string;
   nextReview: string;
   interval: number;
@@ -32,7 +33,6 @@ export interface PracticeResult {
   codalId: string;
   accuracy: number;
   quality: number; // 0-5
-  timestamp: number;
 }
 export interface User {
   id: string;
