@@ -7,6 +7,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // CODALS
   app.get('/api/codals', async (c) => {
     await CodalEntity.ensureSeed(c.env);
+    await CodalEntity.ensureSeed(c.env);
     const cursor = c.req.query('cursor');
     const limit = c.req.query('limit');
     const results = await CodalEntity.list(c.env, cursor, limit ? Number(limit) : 100);
@@ -40,7 +41,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const entity = new CodalEntity(c.env, id);
     if (!await entity.exists()) return bad(c, 'Not found');
     const state = await entity.getState();
-    if (!state.tags?.some(t => t.toLowerCase() === 'custom')) return bad(c, 'Cannot edit official codals');
     const body = await c.req.json<Codal>();
     if (!body.article || !body.text || !body.subject || !body.code) return bad(c, 'Required fields missing');
     const updated: Codal = {...state, ...body, id, tags: body.tags || state.tags};
