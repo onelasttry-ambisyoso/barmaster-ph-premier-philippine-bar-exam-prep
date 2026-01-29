@@ -35,10 +35,11 @@ export const MOCK_CODALS: Codal[] = [
 ];
 export const MOCK_USER_PROGRESS: UserProgress[] = [
   {
+    id: 'civ-1156',
     codalId: 'civ-1156',
-    nextReview: new Date().toISOString(),
+    nextReview: new Date(Date.now() - 86400000).toISOString(), // Yesterday
     interval: 1,
-    repetition: 0,
+    repetition: 1,
     easeFactor: 2.5
   }
 ];

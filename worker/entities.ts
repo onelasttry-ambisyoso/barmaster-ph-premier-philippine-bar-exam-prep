@@ -25,7 +25,4 @@ export class UserProgressEntity extends IndexedEntity<UserProgress> {
     repetition: 0,
     easeFactor: 2.5
   };
-  static keyOf(state: UserProgress): string {
-    return state.id || state.codalId;
-  }
 }

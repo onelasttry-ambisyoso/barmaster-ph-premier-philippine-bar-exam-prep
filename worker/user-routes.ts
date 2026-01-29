@@ -9,7 +9,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     await CodalEntity.ensureSeed(c.env);
     const cursor = c.req.query('cursor');
     const limit = c.req.query('limit');
-    const results = await CodalEntity.list(c.env, cursor, limit ? Number(limit) : 50);
+    const results = await CodalEntity.list(c.env, cursor, limit ? Number(limit) : 100);
     return ok(c, results);
   });
   app.get('/api/codals/:id', async (c) => {
@@ -20,17 +20,32 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // PROGRESS / SRS
   app.get('/api/progress', async (c) => {
     const list = await UserProgressEntity.list(c.env);
-    // Filter for due reviews
     const now = new Date().toISOString();
-    const due = list.items.filter(p => p.nextReview <= now);
-    return ok(c, { items: due, count: due.length });
+    // Total Mastery
+    const items = list.items;
+    // Filter for due reviews
+    const due = items.filter(p => p.nextReview <= now);
+    return ok(c, { 
+      items: items, 
+      count: due.length,
+      masteredCount: items.filter(i => i.repetition > 3).length 
+    });
   });
   app.post('/api/progress', async (c) => {
     const data = (await c.req.json()) as UserProgress;
     if (!data.codalId) return bad(c, 'codalId required');
-    // Ensure ID is set for IndexedEntity (using codalId as unique key per user-item pair)
-    const progress: UserProgress = { ...data, id: data.codalId };
-    const saved = await UserProgressEntity.create(c.env, progress);
-    return ok(c, saved);
+    // Use codalId as the unique ID to prevent duplicates per provision
+    const progressId = data.codalId;
+    const entity = new UserProgressEntity(c.env, progressId);
+    // Merge or Update existing
+    const existing = await entity.getState();
+    const updated: UserProgress = {
+      ...existing,
+      ...data,
+      id: progressId,
+      codalId: data.codalId
+    };
+    await entity.save(updated);
+    return ok(c, updated);
   });
 }
