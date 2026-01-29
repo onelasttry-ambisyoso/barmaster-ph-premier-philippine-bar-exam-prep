@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CountdownTimer } from '@/components/ui/countdown-timer';
+import { DollarSign, Package, Users, Gavel } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -15,6 +16,10 @@ const SUBJECTS = [
   { name: SubjectEnum.CIVIL_LAW, color: 'bg-civ-law', icon: BookOpen },
   { name: SubjectEnum.CRIMINAL_LAW, color: 'bg-crim-law', icon: Target },
   { name: SubjectEnum.REMEDIAL_LAW, color: 'bg-rem-law', icon: History },
+  { name: SubjectEnum.TAXATION_LAW, color: 'bg-orange-500 text-orange-400', icon: DollarSign },
+  { name: SubjectEnum.MERCANTILE_LAW, color: 'bg-emerald-600 text-emerald-400', icon: Package },
+  { name: SubjectEnum.LABOR_LAW, color: 'bg-amber-600 text-amber-400', icon: Users },
+  { name: SubjectEnum.LEGAL_ETHICS, color: 'bg-slate-600 text-slate-200', icon: Gavel },
 ];
 export function HomePage() {
   const [progressData, setProgressData] = useState<UserProgress[]>([]);
@@ -81,13 +86,13 @@ export function HomePage() {
               Browse Library <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
             {SUBJECTS.map((sub) => (
               <Link key={sub.name} to={`/practice?subject=${sub.name}`}>
                 <Card className="group hover:shadow-md transition-all cursor-pointer border-none overflow-hidden relative h-32">
                   <div className={cn("absolute inset-0 opacity-10 group-hover:opacity-20 transition-opacity", sub.color)} />
                   <CardHeader className="relative z-10 p-5">
-                    <sub.icon className={cn("w-6 h-6 mb-2", sub.color.replace('bg-', 'text-'))} />
+                    <sub.icon className={cn("w-6 h-6 mb-2", sub.color.startsWith('bg-') ? sub.color.replace('bg-', 'text-') : sub.color.replace(/-\d{3}$/, '-400'))} />
                     <CardTitle className="text-lg font-serif">{sub.name}</CardTitle>
                     <CardDescription className="font-sans text-xs">Start Drills</CardDescription>
                   </CardHeader>
@@ -103,12 +108,12 @@ export function HomePage() {
           <div className="lg:col-span-2 bg-muted/30 rounded-2xl p-8 border border-border/50 flex flex-col justify-center text-center space-y-4">
             <h3 className="text-2xl font-serif font-semibold">Reviews Due</h3>
             <p className="text-muted-foreground leading-relaxed">
-              {dueCount === null ? "Loading your schedule..." :
+              {dueCount === null ? "Loading your schedule..." : 
                dueCount > 0 ? `You have ${dueCount} provisions due for review today.` :
                "You're all caught up! No provisions due for review today."}
             </p>
             <Button size="lg" className={cn("btn-gradient w-full", dueCount && dueCount > 0 && "animate-pulse")} asChild disabled={dueCount === 0}>
-              <Link to="/practice">
+              <Link to="/reviews">
                 {dueCount && dueCount > 0 ? `Review ${dueCount} Cards` : 'Start Daily Review'}
               </Link>
             </Button>

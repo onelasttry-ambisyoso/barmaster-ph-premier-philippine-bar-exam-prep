@@ -49,9 +49,9 @@ export function AppSidebar(): JSX.Element {
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={location.pathname === "/practice"}>
                 <Link to="/practice">
-                  <Zap /> <span>Daily Review</span>
+                  <Zap /> <span>Review Queue</span>
                 </Link>
-              </SidebarMenuButton>
+              </SidebarMenuButton>              
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={location.pathname === "/stats"}>

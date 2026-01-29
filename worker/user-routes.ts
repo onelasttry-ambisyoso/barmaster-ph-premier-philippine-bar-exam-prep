@@ -24,6 +24,46 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const codal = await CodalEntity.create(c.env, { ...data, id });
     return ok(c, codal);
   });
+
+  app.delete('/api/codals/:id', async (c) => {
+    const id = c.req.param('id');
+    const entity = new CodalEntity(c.env, id);
+    if (!await entity.exists()) return bad(c, 'Not found');
+    const state = await entity.getState();
+    if (!state.tags?.some(t => t.toLowerCase() === 'custom')) return bad(c, 'Cannot delete official codals');
+    await entity.delete();
+    return ok(c, {deleted: id});
+  });
+
+  app.put('/api/codals/:id', async (c) => {
+    const id = c.req.param('id');
+    const entity = new CodalEntity(c.env, id);
+    if (!await entity.exists()) return bad(c, 'Not found');
+    const state = await entity.getState();
+    if (!state.tags?.some(t => t.toLowerCase() === 'custom')) return bad(c, 'Cannot edit official codals');
+    const body = await c.req.json<Codal>();
+    if (!body.article || !body.text || !body.subject || !body.code) return bad(c, 'Required fields missing');
+    const updated: Codal = {...state, ...body, id, tags: body.tags || state.tags};
+    await entity.save(updated);
+    return ok(c, updated);
+  });
+
+  app.get('/api/reviews', async (c) => {
+    await CodalEntity.ensureSeed(c.env);
+    const progressList = await UserProgressEntity.list(c.env);
+    const now = new Date().toISOString();
+    let dueProgress = progressList.items.filter(p => p.nextReview <= now).sort((a,b) => Date.parse(a.nextReview) - Date.parse(b.nextReview));
+    dueProgress = dueProgress.slice(0, 50);
+    const items: {codal: Codal, progress: UserProgress}[] = [];
+    for (const p of dueProgress) {
+      const codalEntity = new CodalEntity(c.env, p.codalId);
+      if (await codalEntity.exists()) {
+        const codal = await codalEntity.getState();
+        items.push({codal, progress: p});
+      }
+    }
+    return ok(c, {items, count: items.length});
+  });
   // PROGRESS / SRS
   app.get('/api/progress', async (c) => {
     const list = await UserProgressEntity.list(c.env);
