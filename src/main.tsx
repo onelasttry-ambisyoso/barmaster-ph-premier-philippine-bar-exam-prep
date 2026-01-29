@@ -17,6 +17,7 @@ import { BrowsePage } from '@/pages/BrowsePage'
 import { ReadPage } from '@/pages/ReadPage'
 import { ReviewsPage } from '@/pages/ReviewsPage'
 import { StatsPage } from '@/pages/StatsPage'
+import { SettingsPage } from '@/pages/SettingsPage'
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
@@ -47,6 +48,11 @@ const router = createBrowserRouter([
   {
     path: "/stats",
     element: <StatsPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/settings",
+    element: <SettingsPage />,
     errorElement: <RouteErrorBoundary />,
   },
 ]);

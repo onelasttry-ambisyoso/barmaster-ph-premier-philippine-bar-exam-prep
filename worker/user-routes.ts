@@ -92,4 +92,27 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     await entity.save(updated);
     return ok(c, updated);
   });
+
+  app.post('/api/import', async (c) => {
+    const body = await c.req.json<{ codals?: Codal[]; progress?: UserProgress[] }>();
+    let codalCount = 0;
+    let progressCount = 0;
+
+    if (body.codals && Array.isArray(body.codals)) {
+      for (const codal of body.codals) {
+        await CodalEntity.create(c.env, codal);
+        codalCount++;
+      }
+    }
+
+    if (body.progress && Array.isArray(body.progress)) {
+      for (const p of body.progress) {
+        const entity = new UserProgressEntity(c.env, p.codalId);
+        await entity.save({ ...p, id: p.codalId });
+        progressCount++;
+      }
+    }
+
+    return ok(c, { imported: { codals: codalCount, progress: progressCount } });
+  });
 }

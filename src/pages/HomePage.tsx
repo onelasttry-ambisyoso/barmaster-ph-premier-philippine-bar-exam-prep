@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { MasteryHeatmap } from '@/components/dashboard/MasteryHeatmap';
-import { BookOpen, Zap, Target, History, Loader2, ArrowRight, Flame, ShieldCheck } from 'lucide-react';
+import { BookOpen, Zap, Target, History, Loader2, ArrowRight, Flame, ShieldCheck, Settings } from 'lucide-react';
 import { SubjectEnum, UserProgress } from '@shared/types';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api-client';
@@ -52,15 +52,17 @@ export function HomePage() {
       }
     }
     return currentStreak;
-  }, [progressData]);
-
-  const badgesSection = React.useMemo(() => {
-    const mastered = progressData.length ? progressData.filter(p => p.repetition > 4).length / progressData.length * 100 : 0;
+  }, [progressData]);  const badgesSection = React.useMemo(() => {
+    const masteredRatio = progressData.length ? progressData.filter(p => p.repetition > 3).length / progressData.length : 0;
+    const masteredPercent = Math.round(masteredRatio * 100);
     const badges = [];
+    
+    if (progressData.length === 0) {
+      badges.push({ name: 'Aspiring Lex', icon: BookOpen, desc: 'Complete your first drill to start.' });
+    }
     if (streak >= 7) badges.push({ name: 'Fire Streak', icon: Flame, desc: '7+ day streak' });
-    if (mastered > 70) badges.push({ name: 'Mastery Pro', icon: ShieldCheck, desc: '70%+ cards mastered' });
+    if (masteredPercent > 70) badges.push({ name: 'Mastery Pro', icon: ShieldCheck, desc: `${masteredPercent}% cards mastered` });
     if (progressData.length > 100) badges.push({ name: 'Heavy Lifter', icon: Zap, desc: '100+ reviews logged' });
-
     return badges.length > 0 ? (
       <section className="space-y-6">
         <h2 className="text-2xl font-serif font-semibold">Badges Earned</h2>
@@ -79,10 +81,15 @@ export function HomePage() {
   return (
     <AppLayout container>
       <div className="space-y-12">
-        <header className="space-y-4">
-          <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-tight">
-            Padayon, Future Lawyer.
-          </h1>
+        <header className="space-y-4 relative">
+          <div className="flex justify-between items-start">
+            <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-tight">
+              Padayon, Future Lawyer.
+            </h1>
+            <Link to="/settings" className="p-2 hover:bg-accent rounded-full transition-colors" title="Settings">
+              <Settings className="w-6 h-6 text-muted-foreground" />
+            </Link>
+          </div>
           <p className="text-xl text-muted-foreground max-w-2xl font-sans leading-relaxed">
             Master the Philippine Bar codals through active recall and spaced repetition. Your daily grind leads to the roll.
           </p>

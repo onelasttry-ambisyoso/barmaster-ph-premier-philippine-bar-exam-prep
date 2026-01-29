@@ -138,7 +138,7 @@ export function BrowsePage() {
               if (!open) setEditingId(null);
             }}>
               <DialogTrigger asChild>
-                <Button variant="outline" className="gap-2 h-10">
+                <Button className="gap-2 h-10 bg-primary text-primary-foreground hover:bg-primary/90 font-bold shadow-md">
                   <Plus className="w-4 h-4" />
                   Add Custom
                 </Button>
@@ -201,7 +201,7 @@ export function BrowsePage() {
                         Cancel
                       </Button>
                     </DialogClose>
-                    <Button onClick={handleUpsert} className="btn-gradient flex-1">
+                    <Button onClick={handleUpsert} className="bg-primary text-primary-foreground hover:bg-primary/90 font-bold flex-1">
                       {editingId ? 'Save Changes' : 'Create Drill Card'}
                     </Button>
                   </div>
@@ -226,12 +226,12 @@ export function BrowsePage() {
               const isCustom = codal.tags?.some(t => t.toLowerCase() === 'custom') ?? false;
               const isEdited = codal.tags?.some(t => t.toLowerCase() === 'edited') ?? false;
               return (
-                <Card key={codal.id} className="group hover:border-primary/30 transition-all hover:shadow-soft">
+                <Card key={codal.id} className="group hover:border-primary/40 transition-all hover:shadow-soft hover:scale-[1.005]">
                   <CardContent className="p-6 flex items-start gap-6">
                     <div className="flex-1 space-y-3">
                       <div className="flex items-center flex-wrap gap-2">
                         <span className="text-lg font-serif font-bold">{codal.article}</span>
-                        <Badge variant="outline" className="font-sans font-medium">{codal.subject}</Badge>
+                        <Badge variant="outline" className="font-sans font-bold bg-primary/5 text-primary border-primary/20">{codal.subject}</Badge>
                         {isCustom ? (
                           <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-tighter">User</Badge>
                         ) : isEdited ? (
