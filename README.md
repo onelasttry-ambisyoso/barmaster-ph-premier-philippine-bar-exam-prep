@@ -1,6 +1,6 @@
 # Cloudflare Workers React Template
 
-[![[cloudflarebutton]]](https://deploy.workers.cloudflare.com)
+[![[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/onelasttry-ambisyoso/barmaster-ph-premier-philippine-bar-exam-prep)]](https://deploy.workers.cloudflare.com)
 
 A production-ready full-stack boilerplate for Cloudflare Workers with a React frontend. Features Durable Objects for stateful entities (users, chats, messages), Hono routing, TanStack Query, shadcn/ui, Tailwind CSS, and TypeScript end-to-end.
 
@@ -115,7 +115,7 @@ Test with `curl` or frontend.
    Edit `wrangler.jsonc` and run `wrangler deploy`.
 
 One-click deploy:
-[[cloudflarebutton]]
+[[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/onelasttry-ambisyoso/barmaster-ph-premier-philippine-bar-exam-prep)]
 
 Bindings (Durable Objects) auto-migrate on deploy.
 
