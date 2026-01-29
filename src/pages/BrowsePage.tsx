@@ -1,28 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Search, PlayCircle, Eye, Loader2, Plus } from 'lucide-react';
+import { Search, PlayCircle, Eye, Loader2, Plus, Edit3, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Link } from 'react-router-dom';
 import { api } from '@/lib/api-client';
 import { Codal, SubjectEnum } from '@shared/types';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 export function BrowsePage() {
   const [codals, setCodals] = useState<Codal[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [newCodal, setNewCodal] = useState<Partial<Codal>>({
-    subject: SubjectEnum.CIVIL_LAW,
-    tags: []
-  });
-  const fetchCodals = () => {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState('');
+
+  const fetchCodals = useCallback(() => {
     setLoading(true);
     api<{ items: Codal[] }>('/api/codals')
       .then(res => setCodals(res.items))
@@ -31,32 +31,77 @@ export function BrowsePage() {
         toast.error("Failed to load library");
       })
       .finally(() => setLoading(false));
-  };
+  }, []);
+
   useEffect(() => {
     fetchCodals();
-  }, []);
-  const handleAddCodal = async () => {
-    if (!newCodal.article || !newCodal.text || !newCodal.code) {
+  }, [fetchCodals]);
+
+  const fuzzyScore = (query: string, text: string): number => {
+    const q = query.toLowerCase().trim();
+    if (!q.length) return 1;
+    const t = text.toLowerCase();
+    let score = 0;
+    for (let i = 0; i < q.length; i++) {
+      if (t.includes(q[i])) score++;
+    }
+    return score / q.length;
+  };
+
+  const filteredCodals = codals
+    .map(c => ({ codal: c, score: fuzzyScore(searchQuery, `${c.subject} ${c.code || ''} ${c.article} ${c.text}`.toLowerCase()) }))
+    .filter(({ score }) => score > 0.4)
+    .sort((a, b) => b.score - a.score)
+    .map(({ codal }) => codal);
+
+  const editingCodal = editingId ? codals.find(c => c.id === editingId) ?? null : null;
+  const [formCodal, setFormCodal] = useState<Partial<Codal>>({
+    subject: SubjectEnum.CIVIL_LAW,
+    tags: []
+  });
+
+  useEffect(() => {
+    if (editingCodal) {
+      setFormCodal(editingCodal);
+    } else {
+      setFormCodal({ subject: SubjectEnum.CIVIL_LAW, tags: [] });
+    }
+  }, [editingId, editingCodal]);
+
+  const handleUpsert = async () => {
+    if (!formCodal.article || !formCodal.text || !formCodal.code) {
       toast.error("Please fill in all fields");
       return;
     }
     try {
-      await api('/api/codals', {
-        method: 'POST',
-        body: JSON.stringify({ ...newCodal, tags: ['Custom'] })
+      const data = { ...formCodal, tags: ['Custom'] };
+      const method = editingId ? 'PUT' : 'POST';
+      const url = editingId ? `/api/codals/${editingId}` : '/api/codals';
+      await api(url, {
+        method,
+        body: JSON.stringify(data)
       });
-      toast.success("Custom provision added!");
+      toast.success(editingId ? 'Updated provision' : 'Custom provision added!');
       setIsDialogOpen(false);
+      if (editingId) setEditingId(null);
       fetchCodals();
     } catch (e) {
-      toast.error("Failed to add provision");
+      toast.error("Failed to save provision");
     }
   };
-  const filteredCodals = codals.filter(c =>
-    c.article.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.text.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.subject.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+
+  const handleDelete = async (codalId: string) => {
+    if (deleteId !== codalId) return;
+    try {
+      await api(`/api/codals/${codalId}`, { method: 'DELETE' });
+      toast.success('Provision deleted');
+      setDeleteId('');
+      fetchCodals();
+    } catch (e) {
+      toast.error('Failed to delete');
+    }
+  };
+
   return (
     <AppLayout container>
       <div className="space-y-8">
@@ -77,38 +122,74 @@ export function BrowsePage() {
             </div>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="icon"><Plus className="w-4 h-4" /></Button>
+                <Button variant="outline" className="gap-2 h-10">
+                  <Plus className="w-4 h-4" />
+                  Add Custom
+                </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                  <DialogTitle>Add Custom Provision</DialogTitle>
-                  <DialogDescription className="text-sm text-muted-foreground font-sans">Add a custom legal provision to expand your personal drill library with notes or missing codals.</DialogDescription>
+                  <DialogTitle>{editingId ? 'Edit Provision' : 'Add Custom Provision'}</DialogTitle>
+                  <DialogDescription className="text-sm text-muted-foreground font-sans">
+                    {editingId
+                      ? 'Update your custom legal provision.'
+                      : 'Add a custom legal provision to expand your personal drill library with notes or missing codals.'
+                    }
+                  </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4 font-sans">
                   <div className="space-y-2">
                     <Label>Subject</Label>
-                    <Select value={newCodal.subject} onValueChange={(v) => setNewCodal(prev => ({...prev, subject: v as SubjectEnum}))}>
+                    <Select
+                      value={formCodal.subject || SubjectEnum.CIVIL_LAW}
+                      onValueChange={(v) => setFormCodal(prev => ({...prev, subject: v as SubjectEnum}))}
+                    >
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {Object.values(SubjectEnum).map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        {Object.values(SubjectEnum).map(s => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
                     <Label>Code Name (e.g., Civil Code)</Label>
-                    <Input placeholder="RPC, Constitution, etc." value={newCodal.code || ''} onChange={e => setNewCodal(p => ({...p, code: e.target.value}))} />
+                    <Input
+                      placeholder="RPC, Constitution, etc."
+                      value={formCodal.code || ''}
+                      onChange={e => setFormCodal(p => ({...p, code: e.target.value}))}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Article Number/Title</Label>
-                    <Input placeholder="Article 1156" value={newCodal.article || ''} onChange={e => setNewCodal(p => ({...p, article: e.target.value}))} />
+                    <Input
+                      placeholder="Article 1156"
+                      value={formCodal.article || ''}
+                      onChange={e => setFormCodal(p => ({...p, article: e.target.value}))}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Provision Text</Label>
-                    <Textarea placeholder="An obligation is..." value={newCodal.text || ''} onChange={e => setNewCodal(p => ({...p, text: e.target.value}))} />
+                    <Textarea
+                      placeholder="An obligation is..."
+                      value={formCodal.text || ''}
+                      onChange={e => setFormCodal(p => ({...p, text: e.target.value}))}
+                    />
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button onClick={handleAddCodal} className="btn-gradient w-full">Create Drill Card</Button>
+                  <div className="flex flex-col sm:flex-row gap-2 w-full">
+                    {editingId && (
+                      <DialogClose asChild>
+                        <Button type="button" variant="outline" className="flex-1">
+                          Cancel
+                        </Button>
+                      </DialogClose>
+                    )}
+                    <Button onClick={handleUpsert} className="btn-gradient flex-1">
+                      {editingId ? 'Update' : 'Create Drill Card'}
+                    </Button>
+                  </div>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -121,42 +202,97 @@ export function BrowsePage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {filteredCodals.map((codal) => (
-              <Card key={codal.id} className="group hover:border-primary/30 transition-all hover:shadow-soft">
-                <CardContent className="p-6 flex items-start gap-6">
-                  <div className="flex-1 space-y-3">
-                    <div className="flex items-center gap-3">
-                      <span className="text-lg font-serif font-bold">{codal.article}</span>
-                      <Badge variant="outline" className="font-sans font-medium">{codal.subject}</Badge>
-                      <span className="text-xs text-muted-foreground font-mono">{codal.code}</span>
+            {filteredCodals.map((codal) => {
+              const isCustom = codal.tags?.some(t => t.toLowerCase() === 'custom') ?? false;
+              return (
+                <Card key={codal.id} className="group hover:border-primary/30 transition-all hover:shadow-soft">
+                  <CardContent className="p-6 flex items-start gap-6">
+                    <div className="flex-1 space-y-3">
+                      <div className="flex items-center gap-3">
+                        <span className="text-lg font-serif font-bold">{codal.article}</span>
+                        <Badge variant="outline" className="font-sans font-medium">{codal.subject}</Badge>
+                        {isCustom ? (
+                          <Badge variant="secondary" className="text-xs">User</Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-xs">Official</Badge>
+                        )}
+                        <span className="text-xs text-muted-foreground font-mono">{codal.code}</span>
+                      </div>
+                      <p className="text-foreground/70 line-clamp-2 italic text-sm md:text-base leading-relaxed">
+                        "{codal.text}"
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {codal.tags?.map(tag => (
+                          <Badge key={tag} variant="secondary" className="text-[10px] font-normal opacity-70">#{tag}</Badge>
+                        )) || null}
+                      </div>
+                      {isCustom && (
+                        <div className="flex gap-2 pt-2 opacity-0 group-hover:opacity-100 transition-all">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 gap-1 text-xs"
+                            onClick={() => setEditingId(codal.id)}
+                          >
+                            <Edit3 className="w-3 h-3" />
+                            Edit
+                          </Button>
+                          <Dialog open={deleteId === codal.id} onOpenChange={(open) => !open && setDeleteId('')}>
+                            <DialogTrigger asChild>
+                              <Button variant="destructive" size="sm" className="h-8 px-2 gap-1 text-xs">
+                                <Trash2 className="w-3 h-3" />
+                                Delete
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                              <div className="space-y-4">
+                                <p>Confirm deletion of <strong>{codal.article}</strong></p>
+                                <div className="space-y-2">
+                                  <Label>Type <code>{codal.id}</code> to confirm:</Label>
+                                  <Input
+                                    value={deleteId}
+                                    onChange={e => setDeleteId(e.target.value)}
+                                    placeholder="provision ID"
+                                  />
+                                </div>
+                                <DialogFooter>
+                                  <DialogClose asChild>
+                                    <Button variant="outline">Cancel</Button>
+                                  </DialogClose>
+                                  <Button
+                                    variant="destructive"
+                                    disabled={deleteId !== codal.id}
+                                    onClick={() => handleDelete(codal.id)}
+                                  >
+                                    Delete
+                                  </Button>
+                                </DialogFooter>
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+                        </div>
+                      )}
                     </div>
-                    <p className="text-foreground/70 line-clamp-2 italic text-sm md:text-base leading-relaxed">
-                      "{codal.text}"
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {codal.tags.map(tag => (
-                        <Badge key={tag} variant="secondary" className="text-[10px] font-normal opacity-70">#{tag}</Badge>
-                      ))}
+                    <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="sm" className="gap-2 h-9" asChild>
+                        <Link to={`/practice?subject=${codal.subject}`}>
+                          <PlayCircle className="w-4 h-4" /> Practice
+                        </Link>
+                      </Button>
+                      <Button variant="ghost" size="sm" className="gap-2 h-9" asChild>
+                        <Link to={`/read/${codal.id}`}>
+                          <Eye className="w-4 h-4" /> Read
+                        </Link>
+                      </Button>
                     </div>
-                  </div>
-                  <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="sm" className="gap-2" asChild>
-                      <Link to={`/practice?subject=${codal.subject}`}>
-                        <PlayCircle className="w-4 h-4" /> Practice
-                      </Link>
-                    </Button>
-                    <Button variant="ghost" size="sm" className="gap-2" asChild>
-                      <Link to={`/read/${codal.id}`}>
-                        <Eye className="w-4 h-4" /> Read
-                      </Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>
     </AppLayout>
   );
 }
+//

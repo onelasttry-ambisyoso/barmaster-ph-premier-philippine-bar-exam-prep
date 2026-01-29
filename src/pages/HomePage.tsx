@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { MasteryHeatmap } from '@/components/dashboard/MasteryHeatmap';
-import { BookOpen, Zap, Target, History, Loader2, ArrowRight, Flame } from 'lucide-react';
+import { BookOpen, Zap, Target, History, Loader2, ArrowRight, Flame, ShieldCheck } from 'lucide-react';
 import { SubjectEnum, UserProgress } from '@shared/types';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api-client';
@@ -52,6 +52,29 @@ export function HomePage() {
     }
     return currentStreak;
   }, [progressData]);
+
+  const badgesSection = React.useMemo(() => {
+    const mastered = progressData.length ? progressData.filter(p => p.repetition_count > 4).length / progressData.length * 100 : 0;
+    const badges = [];
+    if (streak >= 7) badges.push({ name: 'Fire Streak', icon: Flame, desc: '7+ day streak' });
+    if (mastered > 70) badges.push({ name: 'Mastery Pro', icon: ShieldCheck, desc: '70%+ cards mastered' });
+    if (progressData.length > 100) badges.push({ name: 'Heavy Lifter', icon: Zap, desc: '100+ reviews logged' });
+
+    return badges.length > 0 ? (
+      <section className="space-y-6">
+        <h2 className="text-2xl font-serif font-semibold">Badges Earned</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {badges.map((b) => (
+            <Card key={b.name} className="p-6 text-center">
+              <b.icon className="w-12 h-12 mx-auto mb-3 text-primary opacity-75" />
+              <CardTitle className="text-lg font-serif">{b.name}</CardTitle>
+              <p className="text-sm text-muted-foreground font-sans">{b.desc}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
+    ) : null;
+  }, [progressData, streak]);
   return (
     <AppLayout container>
       <div className="space-y-12">
@@ -101,6 +124,9 @@ export function HomePage() {
             ))}
           </div>
         </section>
+        
+        {badgesSection}
+        
         <section className="grid lg:grid-cols-5 gap-8">
           <div className="lg:col-span-3">
              <MasteryHeatmap progress={progressData} />
